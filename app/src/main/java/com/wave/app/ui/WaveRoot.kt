@@ -1,0 +1,106 @@
+package com.wave.app.ui
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.wave.app.data.AppSettings
+import com.wave.app.ui.goals.GoalsScreen
+import com.wave.app.ui.home.ExpenseSheet
+import com.wave.app.ui.home.HomeScreen
+import com.wave.app.ui.lock.PinLockScreen
+import com.wave.app.ui.onboarding.OnboardingScreen
+import com.wave.app.ui.settings.SettingsScreen
+import com.wave.app.ui.summary.SummaryScreen
+
+enum class MainTab(val label: String, val icon: ImageVector) {
+    HOME("Ana Sayfa", Icons.Rounded.Home),
+    SUMMARY("Aylık Özet", Icons.Rounded.CalendarMonth),
+    GOALS("Hedefler", Icons.Rounded.Flag),
+    SETTINGS("Ayarlar", Icons.Rounded.Settings)
+}
+
+@Composable
+fun WaveRoot(viewModel: WaveViewModel, settings: AppSettings) {
+    when {
+        !settings.onboardingDone -> OnboardingScreen(onFinish = viewModel::finishOnboarding)
+        settings.pin != null && !viewModel.isUnlocked -> PinLockScreen(
+            correctPin = settings.pin,
+            onUnlocked = viewModel::unlock
+        )
+        else -> MainScreen(viewModel, settings)
+    }
+}
+
+@Composable
+private fun MainScreen(viewModel: WaveViewModel, settings: AppSettings) {
+    var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
+    var showAddExpense by rememberSaveable { mutableStateOf(false) }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                MainTab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
+                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                        label = { Text(tab.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                    )
+                }
+            }
+        },
+        floatingActionButton = {
+            if (selectedTab == MainTab.HOME || selectedTab == MainTab.SUMMARY) {
+                FloatingActionButton(
+                    onClick = { showAddExpense = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Harcama ekle")
+                }
+            }
+        }
+    ) { innerPadding ->
+        val contentModifier = Modifier.padding(innerPadding)
+        when (selectedTab) {
+            MainTab.HOME -> HomeScreen(viewModel, contentModifier)
+            MainTab.SUMMARY -> SummaryScreen(viewModel, contentModifier)
+            MainTab.GOALS -> GoalsScreen(viewModel, contentModifier)
+            MainTab.SETTINGS -> SettingsScreen(viewModel, settings, contentModifier)
+        }
+    }
+
+    if (showAddExpense) {
+        ExpenseSheet(
+            existing = null,
+            onDismiss = { showAddExpense = false },
+            onSave = {
+                viewModel.saveExpense(it)
+                showAddExpense = false
+            },
+            onDelete = null
+        )
+    }
+}
