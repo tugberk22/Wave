@@ -51,7 +51,7 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
         isUnlocked = true
     }
 
-    fun finishOnboarding(salary: Double?) = viewModelScope.launch {
+    fun finishOnboarding(salary: Double?, salaryDay: Int) = viewModelScope.launch {
         if (salary != null) {
             repository.saveRecurringItem(
                 RecurringItem(
@@ -59,7 +59,7 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
                     amount = salary,
                     category = Category.OTHER.name,
                     isIncome = true,
-                    dayOfMonth = 1
+                    dayOfMonth = salaryDay
                 )
             )
         }
