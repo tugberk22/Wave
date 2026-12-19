@@ -1,26 +1,19 @@
 package com.wave.app.data
 
-enum class CategoryGroup(val label: String) {
-    FIXED("Sabit Giderler"),
-    BILLS("Faturalar ve Market"),
-    SUBSCRIPTIONS("Abonelikler"),
-    OTHER("Diğer Harcamalar")
-}
-
-enum class Category(val label: String, val group: CategoryGroup) {
-    RENT("Kira", CategoryGroup.FIXED),
-    ELECTRICITY("Elektrik", CategoryGroup.BILLS),
-    NATURAL_GAS("Doğalgaz", CategoryGroup.BILLS),
-    WATER("Su", CategoryGroup.BILLS),
-    INTERNET("İnternet", CategoryGroup.BILLS),
-    MARKET("Market", CategoryGroup.BILLS),
-    SUBSCRIPTION("Abonelik", CategoryGroup.SUBSCRIPTIONS),
-    TRANSPORT("Ulaşım", CategoryGroup.OTHER),
-    FOOD("Yemek", CategoryGroup.OTHER),
-    HEALTH("Sağlık", CategoryGroup.OTHER),
-    CLOTHING("Giyim", CategoryGroup.OTHER),
-    FUN("Eğlence", CategoryGroup.OTHER),
-    OTHER("Diğer", CategoryGroup.OTHER);
+enum class Category(val label: String) {
+    RENT("Kira"),
+    ELECTRICITY("Elektrik"),
+    NATURAL_GAS("Doğalgaz"),
+    WATER("Su"),
+    INTERNET("İnternet"),
+    MARKET("Market"),
+    SUBSCRIPTION("Abonelik"),
+    TRANSPORT("Ulaşım"),
+    FOOD("Yemek"),
+    HEALTH("Sağlık"),
+    CLOTHING("Giyim"),
+    FUN("Eğlence"),
+    OTHER("Diğer");
 
     companion object {
         fun fromName(name: String): Category = entries.firstOrNull { it.name == name } ?: OTHER

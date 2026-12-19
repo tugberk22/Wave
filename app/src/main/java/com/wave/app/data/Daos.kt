@@ -12,9 +12,6 @@ interface ExpenseDao {
     @Query("SELECT * FROM expenses ORDER BY dateEpochDay DESC, id DESC")
     fun observeAll(): Flow<List<Expense>>
 
-    @Query("SELECT * FROM expenses ORDER BY dateEpochDay DESC, id DESC")
-    suspend fun getAll(): List<Expense>
-
     @Upsert
     suspend fun upsert(expense: Expense)
 
@@ -30,14 +27,8 @@ interface IncomeDao {
     @Query("SELECT * FROM incomes ORDER BY dateEpochDay DESC, id DESC")
     fun observeAll(): Flow<List<Income>>
 
-    @Query("SELECT * FROM incomes ORDER BY dateEpochDay DESC, id DESC")
-    suspend fun getAll(): List<Income>
-
     @Upsert
     suspend fun upsert(income: Income)
-
-    @Delete
-    suspend fun delete(income: Income)
 
     @Query("DELETE FROM incomes WHERE recurringId = :recurringId AND dateEpochDay BETWEEN :startDay AND :endDay")
     suspend fun deleteRecurringBetween(recurringId: Long, startDay: Long, endDay: Long)

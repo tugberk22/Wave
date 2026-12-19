@@ -19,8 +19,6 @@ class WaveRepository(database: WaveDatabase) {
     val goals = goalDao.observeAll()
     val budgets = budgetDao.observeAll()
 
-    suspend fun allExpenses() = expenseDao.getAll()
-    suspend fun allIncomes() = incomeDao.getAll()
     suspend fun allRecurringItems() = recurringDao.getAll()
 
     suspend fun saveExpense(expense: Expense) = expenseDao.upsert(expense)
@@ -28,8 +26,6 @@ class WaveRepository(database: WaveDatabase) {
     suspend fun deleteExpense(expense: Expense) = expenseDao.delete(expense)
 
     suspend fun saveIncome(income: Income) = incomeDao.upsert(income)
-
-    suspend fun deleteIncome(income: Income) = incomeDao.delete(income)
 
     suspend fun saveRecurringItem(item: RecurringItem, today: LocalDate = LocalDate.now()) = recurringLock.withLock {
         if (item.id == 0L) {

@@ -83,8 +83,6 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
         repository.saveIncome(Income(title = title, amount = amount, dateEpochDay = date.toEpochDay()))
     }
 
-    fun deleteIncome(income: Income) = viewModelScope.launch { repository.deleteIncome(income) }
-
     fun saveRecurringItem(item: RecurringItem) = viewModelScope.launch { repository.saveRecurringItem(item) }
 
     fun deleteRecurringItem(item: RecurringItem) = viewModelScope.launch { repository.deleteRecurringItem(item) }
