@@ -30,6 +30,7 @@ import com.wave.app.ui.lock.PinLockScreen
 import com.wave.app.ui.onboarding.OnboardingScreen
 import com.wave.app.ui.settings.SettingsScreen
 import com.wave.app.ui.summary.SummaryScreen
+import com.wave.app.ui.welcome.WelcomeScreen
 
 enum class MainTab(val label: String, val icon: ImageVector) {
     HOME("Ana Sayfa", Icons.Rounded.Home),
@@ -41,6 +42,11 @@ enum class MainTab(val label: String, val icon: ImageVector) {
 @Composable
 fun WaveRoot(viewModel: WaveViewModel, settings: AppSettings) {
     when {
+        !viewModel.welcomeShown -> WelcomeScreen(
+            nickname = settings.nickname,
+            onNicknameSaved = viewModel::saveNickname,
+            onFinished = viewModel::finishWelcome
+        )
         !settings.onboardingDone -> OnboardingScreen(onFinish = viewModel::finishOnboarding)
         settings.pin != null && !viewModel.isUnlocked -> PinLockScreen(
             correctPin = settings.pin,

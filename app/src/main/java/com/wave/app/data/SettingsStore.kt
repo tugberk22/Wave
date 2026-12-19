@@ -15,7 +15,8 @@ data class AppSettings(
     val onboardingDone: Boolean = false,
     val pin: String? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val reminderEnabled: Boolean = false
+    val reminderEnabled: Boolean = false,
+    val nickname: String? = null
 )
 
 class SettingsStore(context: Context) {
@@ -27,7 +28,8 @@ class SettingsStore(context: Context) {
         onboardingDone = prefs.getBoolean(KEY_ONBOARDING, false),
         pin = prefs.getString(KEY_PIN, null),
         themeMode = ThemeMode.entries.firstOrNull { it.name == prefs.getString(KEY_THEME, null) } ?: ThemeMode.SYSTEM,
-        reminderEnabled = prefs.getBoolean(KEY_REMINDER, false)
+        reminderEnabled = prefs.getBoolean(KEY_REMINDER, false),
+        nickname = prefs.getString(KEY_NICKNAME, null)
     )
 
     private fun update(change: (AppSettings) -> AppSettings) {
@@ -37,6 +39,7 @@ class SettingsStore(context: Context) {
             .putString(KEY_PIN, newSettings.pin)
             .putString(KEY_THEME, newSettings.themeMode.name)
             .putBoolean(KEY_REMINDER, newSettings.reminderEnabled)
+            .putString(KEY_NICKNAME, newSettings.nickname)
             .apply()
         mutableState.value = newSettings
     }
@@ -45,11 +48,13 @@ class SettingsStore(context: Context) {
     fun setPin(pin: String?) = update { it.copy(pin = pin) }
     fun setThemeMode(mode: ThemeMode) = update { it.copy(themeMode = mode) }
     fun setReminderEnabled(enabled: Boolean) = update { it.copy(reminderEnabled = enabled) }
+    fun setNickname(nickname: String) = update { it.copy(nickname = nickname) }
 
     private companion object {
         const val KEY_ONBOARDING = "onboarding_done"
         const val KEY_PIN = "pin"
         const val KEY_THEME = "theme_mode"
         const val KEY_REMINDER = "reminder_enabled"
+        const val KEY_NICKNAME = "nickname"
     }
 }

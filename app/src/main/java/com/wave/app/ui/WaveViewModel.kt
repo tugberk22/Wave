@@ -47,6 +47,15 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
     private fun <T> Flow<T>.asState(initial: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.Eagerly, initial)
 
+    var welcomeShown by mutableStateOf(false)
+        private set
+
+    fun finishWelcome() {
+        welcomeShown = true
+    }
+
+    fun saveNickname(nickname: String) = settingsStore.setNickname(nickname.trim())
+
     fun unlock() {
         isUnlocked = true
     }
