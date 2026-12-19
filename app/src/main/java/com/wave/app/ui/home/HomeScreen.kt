@@ -85,10 +85,7 @@ fun HomeScreen(viewModel: WaveViewModel, modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item {
-            Text("Wave", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Text(currentMonth.displayName(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        item { HomeHeader(currentMonth) }
         item {
             MonthOverviewCard(
                 spent = spent,

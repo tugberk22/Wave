@@ -49,6 +49,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wave.app.ui.theme.Poppins
 import com.wave.app.ui.theme.SoftTurquoise
 import com.wave.app.ui.theme.WaveBlue
 import com.wave.app.ui.theme.WaveBlueDark
@@ -94,16 +95,29 @@ private fun Greeting(nickname: String, onFinished: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Hoş geldin,", color = Color.White.copy(alpha = 0.9f), fontSize = 24.sp)
+        Text(
+            "Hoşgeldin",
+            color = Color.White.copy(alpha = 0.9f),
+            fontFamily = Poppins,
+            fontWeight = FontWeight.Light,
+            fontSize = 24.sp
+        )
         Text(
             nickname,
             color = Color.White,
-            fontSize = 40.sp,
+            fontFamily = Poppins,
             fontWeight = FontWeight.Bold,
+            fontSize = 40.sp,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(12.dp))
-        Text("hayallerin için biriktir", color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp)
+        Text(
+            "hayallerin için biriktir :)",
+            color = Color.White.copy(alpha = 0.9f),
+            fontFamily = Poppins,
+            fontWeight = FontWeight.Light,
+            fontSize = 15.sp
+        )
     }
 }
 
@@ -123,14 +137,21 @@ private fun NicknameForm(onSave: (String) -> Unit) {
     ) {
         Spacer(Modifier.weight(1f))
         Text(
-            "Hoş geldiniz",
+            "Hoşgeldin",
             color = Color.White,
-            fontSize = 38.sp,
+            fontFamily = Poppins,
             fontWeight = FontWeight.Bold,
+            fontSize = 38.sp,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
-        Text("hayallerin için biriktir", color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp)
+        Text(
+            "hayallerin için biriktir :)",
+            color = Color.White.copy(alpha = 0.9f),
+            fontFamily = Poppins,
+            fontWeight = FontWeight.Light,
+            fontSize = 15.sp
+        )
         Spacer(Modifier.height(40.dp))
         Box(
             modifier = Modifier.size(64.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)),
