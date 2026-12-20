@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material3.FilledTonalButton
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wave.app.data.AppCurrency
 import com.wave.app.data.AppSettings
 import com.wave.app.data.Category
 import com.wave.app.data.RecurringItem
@@ -143,6 +145,24 @@ private fun MainSettings(
                             onClick = { viewModel.setThemeMode(mode) },
                             shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size)
                         ) { Text(mode.label) }
+                    }
+                }
+            }
+        }
+        item {
+            WaveCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBubble(Icons.Rounded.Payments, MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Para birimi", style = MaterialTheme.typography.bodyLarge)
+                }
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    AppCurrency.entries.forEachIndexed { index, currency ->
+                        SegmentedButton(
+                            selected = settings.currency == currency,
+                            onClick = { viewModel.setCurrency(currency) },
+                            shape = SegmentedButtonDefaults.itemShape(index, AppCurrency.entries.size)
+                        ) { Text("${currency.symbol} ${currency.label}") }
                     }
                 }
             }

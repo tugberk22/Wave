@@ -12,6 +12,7 @@ import com.wave.app.data.Expense
 import com.wave.app.data.Goal
 import com.wave.app.data.Income
 import com.wave.app.data.RecurringItem
+import com.wave.app.data.AppCurrency
 import com.wave.app.data.ThemeMode
 import com.wave.app.export.ReportExporter
 import kotlinx.coroutines.flow.Flow
@@ -100,6 +101,8 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
     fun setBudget(category: Category, limit: Double) = viewModelScope.launch { repository.setBudget(category, limit) }
 
     fun setThemeMode(mode: ThemeMode) = settingsStore.setThemeMode(mode)
+
+    fun setCurrency(currency: AppCurrency) = settingsStore.setCurrency(currency)
 
     fun setReminderEnabled(enabled: Boolean) = settingsStore.setReminderEnabled(enabled)
 

@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -34,12 +35,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wave.app.ui.theme.NegativeRed
+import com.wave.app.util.MoneySettings
 import com.wave.app.ui.theme.PositiveGreen
 
 @Composable
 fun WaveCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    brush: Brush? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -47,9 +50,10 @@ fun WaveCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        colors = CardDefaults.cardColors(containerColor = if (brush != null) Color.Transparent else containerColor)
     ) {
-        Column(modifier = clickModifier.padding(18.dp), content = content)
+        val brushModifier = if (brush != null) Modifier.fillMaxWidth().background(brush) else Modifier
+        Column(modifier = brushModifier.then(clickModifier).padding(18.dp), content = content)
     }
 }
 
@@ -130,9 +134,10 @@ fun AmountField(
 ) {
     OutlinedTextField(
         value = value,
-        onValueChange = { input -> onValueChange(input.filter { it.isDigit() || it == ',' || it == '.' }) },
+        onValueChange = { input -> onValueChange(cleanAmountInput(input)) },
+        visualTransformation = ThousandSeparatorTransformation,
         label = { Text(label) },
-        suffix = { Text("₺") },
+        suffix = { Text(MoneySettings.currency.symbol) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = modifier.fillMaxWidth(),

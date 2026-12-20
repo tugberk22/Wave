@@ -58,7 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.wave.app.ui.components.AmountField
 import com.wave.app.ui.theme.SoftTurquoise
 import com.wave.app.ui.theme.WaveBlue
-import com.wave.app.util.formatMoney
+import com.wave.app.util.formatNumber
 import com.wave.app.util.parseAmount
 import com.wave.app.util.toInputText
 
@@ -152,7 +152,7 @@ private fun IncomePage(
             ) {
                 quickSalaryAmounts.forEach { amount ->
                     AmountChip(
-                        text = formatMoney(amount).removeSuffix(" ₺"),
+                        text = formatNumber(amount),
                         selected = enteredSalary == amount,
                         onClick = { onSalaryChange(amount.toInputText()) }
                     )

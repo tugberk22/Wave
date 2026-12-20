@@ -5,6 +5,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+enum class AppCurrency(val symbol: String, val label: String) {
+    TRY("₺", "TL"),
+    USD("$", "Dolar"),
+    EUR("€", "Euro")
+}
+
 enum class ThemeMode(val label: String) {
     SYSTEM("Sistem"),
     LIGHT("Açık"),
@@ -16,7 +22,8 @@ data class AppSettings(
     val pin: String? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val reminderEnabled: Boolean = false,
-    val nickname: String? = null
+    val nickname: String? = null,
+    val currency: AppCurrency = AppCurrency.TRY
 )
 
 class SettingsStore(context: Context) {
@@ -29,7 +36,8 @@ class SettingsStore(context: Context) {
         pin = prefs.getString(KEY_PIN, null),
         themeMode = ThemeMode.entries.firstOrNull { it.name == prefs.getString(KEY_THEME, null) } ?: ThemeMode.SYSTEM,
         reminderEnabled = prefs.getBoolean(KEY_REMINDER, false),
-        nickname = prefs.getString(KEY_NICKNAME, null)
+        nickname = prefs.getString(KEY_NICKNAME, null),
+        currency = AppCurrency.entries.firstOrNull { it.name == prefs.getString(KEY_CURRENCY, null) } ?: AppCurrency.TRY
     )
 
     private fun update(change: (AppSettings) -> AppSettings) {
@@ -40,6 +48,7 @@ class SettingsStore(context: Context) {
             .putString(KEY_THEME, newSettings.themeMode.name)
             .putBoolean(KEY_REMINDER, newSettings.reminderEnabled)
             .putString(KEY_NICKNAME, newSettings.nickname)
+            .putString(KEY_CURRENCY, newSettings.currency.name)
             .apply()
         mutableState.value = newSettings
     }
@@ -49,6 +58,7 @@ class SettingsStore(context: Context) {
     fun setThemeMode(mode: ThemeMode) = update { it.copy(themeMode = mode) }
     fun setReminderEnabled(enabled: Boolean) = update { it.copy(reminderEnabled = enabled) }
     fun setNickname(nickname: String) = update { it.copy(nickname = nickname) }
+    fun setCurrency(currency: AppCurrency) = update { it.copy(currency = currency) }
 
     private companion object {
         const val KEY_ONBOARDING = "onboarding_done"
@@ -56,5 +66,6 @@ class SettingsStore(context: Context) {
         const val KEY_THEME = "theme_mode"
         const val KEY_REMINDER = "reminder_enabled"
         const val KEY_NICKNAME = "nickname"
+        const val KEY_CURRENCY = "currency"
     }
 }

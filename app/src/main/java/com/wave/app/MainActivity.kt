@@ -12,6 +12,7 @@ import com.wave.app.data.ThemeMode
 import com.wave.app.ui.WaveRoot
 import com.wave.app.ui.WaveViewModel
 import com.wave.app.ui.theme.WaveTheme
+import com.wave.app.util.MoneySettings
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,6 +26,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
+            MoneySettings.currency = settings.currency
             WaveTheme(darkTheme = useDarkTheme) {
                 WaveRoot(viewModel = viewModel, settings = settings)
             }

@@ -21,6 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.wave.app.ui.theme.WaveBlue
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.wave.app.data.AppSettings
 import com.wave.app.ui.goals.GoalsScreen
@@ -81,8 +83,8 @@ private fun MainScreen(viewModel: WaveViewModel, settings: AppSettings) {
             if (selectedTab == MainTab.HOME || selectedTab == MainTab.SUMMARY) {
                 FloatingActionButton(
                     onClick = { showAddExpense = true },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = WaveBlue,
+                    contentColor = Color.White
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = "Harcama ekle")
                 }

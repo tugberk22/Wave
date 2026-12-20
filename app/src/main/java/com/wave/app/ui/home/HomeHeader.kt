@@ -31,7 +31,7 @@ fun HomeHeader(month: YearMonth) {
                 "Wave",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onBackground
             )
             Text(month.displayName(), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

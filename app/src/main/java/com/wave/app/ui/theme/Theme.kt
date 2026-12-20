@@ -9,59 +9,63 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-val WaveBlue = Color(0xFF1B8BB4)
-val WaveBlueDark = Color(0xFF136A8A)
-val WaveBlueLight = Color(0xFF6CC3E0)
-val IceBlue = Color(0xFFE3F4FA)
-val SoftTurquoise = Color(0xFF4FC3C7)
+val WaveBlue = Color(0xFF2F6BFF)
+val WaveBlueDark = Color(0xFF0B3A9E)
+val WaveBlueLight = Color(0xFF00D1FF)
+val IceBlue = Color(0xFFE3F0FF)
+val SoftTurquoise = Color(0xFF00D1FF)
 val PositiveGreen = Color(0xFF2E9E6B)
 val NegativeRed = Color(0xFFD9534F)
-val SoftGrey = Color(0xFFF4F6F8)
-val MidGrey = Color(0xFF8A96A3)
-val DarkText = Color(0xFF1E2A32)
-val NightBackground = Color(0xFF0F171C)
-val NightSurface = Color(0xFF18242B)
+val SoftGrey = Color(0xFFF2F7FF)
+val MidGrey = Color(0xFF5B6B85)
+val DarkText = Color(0xFF1A2340)
+val NightBackground = Color(0xFF1D3F9E)
+val NightSurface = Color(0xFF2A52B8)
 
 private val LightColors = lightColorScheme(
     primary = WaveBlue,
     onPrimary = Color.White,
-    primaryContainer = IceBlue,
+    primaryContainer = Color(0xFFD6E4FF),
     onPrimaryContainer = WaveBlueDark,
-    secondary = SoftTurquoise,
+    secondary = Color(0xFF0A7FD6),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD9F3F3),
-    onSecondaryContainer = Color(0xFF125B5E),
-    background = Color.White,
+    secondaryContainer = Color(0xFFD4F4FB),
+    onSecondaryContainer = Color(0xFF004E5E),
+    background = IceBlue,
     onBackground = DarkText,
-    surface = Color.White,
+    surface = IceBlue,
     onSurface = DarkText,
-    surfaceVariant = SoftGrey,
+    surfaceVariant = Color.White,
     onSurfaceVariant = MidGrey,
-    surfaceContainer = SoftGrey,
-    surfaceContainerLow = SoftGrey,
-    surfaceContainerHigh = Color(0xFFEDF1F4),
-    outline = Color(0xFFD3DAE0)
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = SoftGrey,
+    surfaceContainerHighest = Color(0xFFE6EEFB),
+    outline = Color(0xFFC6D4E8)
 )
 
 private val DarkColors = darkColorScheme(
     primary = WaveBlueLight,
-    onPrimary = Color(0xFF00344A),
-    primaryContainer = Color(0xFF14475C),
-    onPrimaryContainer = IceBlue,
+    onPrimary = Color(0xFF00315C),
+    primaryContainer = Color(0xFF1F6FC8),
+    onPrimaryContainer = Color.White,
     secondary = SoftTurquoise,
-    onSecondary = Color(0xFF00373A),
-    secondaryContainer = Color(0xFF1D4A4C),
-    onSecondaryContainer = Color(0xFFD9F3F3),
+    onSecondary = Color(0xFF00315C),
+    secondaryContainer = Color(0xFF1B5FB0),
+    onSecondaryContainer = Color(0xFFE0F7FF),
     background = NightBackground,
-    onBackground = Color(0xFFE4EBEF),
+    onBackground = Color(0xFFEEF4F8),
     surface = NightBackground,
-    onSurface = Color(0xFFE4EBEF),
+    onSurface = Color(0xFFEEF4F8),
     surfaceVariant = NightSurface,
-    onSurfaceVariant = Color(0xFF9AA8B3),
+    onSurfaceVariant = Color(0xFFB4CBDA),
+    surfaceContainerLowest = Color(0xFF183680),
+    surfaceContainerLow = Color(0xFF2349AB),
     surfaceContainer = NightSurface,
-    surfaceContainerLow = NightSurface,
-    surfaceContainerHigh = Color(0xFF213038),
-    outline = Color(0xFF34444E)
+    surfaceContainerHigh = Color(0xFF3560C6),
+    surfaceContainerHighest = Color(0xFF3D69CF),
+    outline = Color(0xFF5A7BD0)
 )
 
 private val WaveShapes = Shapes(
