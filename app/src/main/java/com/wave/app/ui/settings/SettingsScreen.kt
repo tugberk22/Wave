@@ -28,6 +28,8 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +39,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +64,7 @@ import com.wave.app.ui.components.ListRow
 import com.wave.app.ui.components.WaveCard
 import com.wave.app.ui.components.color
 import com.wave.app.ui.components.icon
+import com.wave.app.ui.theme.NegativeRed
 import com.wave.app.ui.theme.PositiveGreen
 import com.wave.app.util.formatMoney
 
@@ -88,6 +92,7 @@ private fun MainSettings(
 ) {
     var showPinDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
+    var showResetDialog by remember { mutableStateOf(false) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.setReminderEnabled(granted)
     }
@@ -171,6 +176,22 @@ private fun MainSettings(
             SettingsRow(Icons.Rounded.Download, "Aylık özeti dışa aktar", "PDF veya Excel (CSV) olarak paylaş") { showExportDialog = true }
         }
         item {
+            WaveCard(onClick = { showResetDialog = true }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBubble(Icons.Rounded.RestartAlt, NegativeRed)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Uygulamayı sıfırla", style = MaterialTheme.typography.bodyLarge, color = NegativeRed)
+                        Text(
+                            "Tüm harcamalar, gelirler, hedefler ve ayarlar silinir",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+        item {
             Text(
                 "Wave 1.0",
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -187,6 +208,22 @@ private fun MainSettings(
                 viewModel.setPin(pin)
                 showPinDialog = false
             }
+        )
+    }
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            icon = { Icon(Icons.Rounded.RestartAlt, contentDescription = null, tint = NegativeRed) },
+            title = { Text("Her şey silinsin mi?") },
+            text = { Text("Tüm harcamaların, gelirlerin, hedeflerin, bütçelerin ve ayarların silinecek. Uygulama ilk açıldığı haline döner. Bu işlem geri alınamaz.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showResetDialog = false
+                    viewModel.resetAll()
+                }) { Text("Sıfırla", color = NegativeRed) }
+            },
+            dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text("Vazgeç") } }
         )
     }
 

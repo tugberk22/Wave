@@ -15,6 +15,8 @@ import com.wave.app.data.RecurringItem
 import com.wave.app.data.AppCurrency
 import com.wave.app.data.ThemeMode
 import com.wave.app.export.ReportExporter
+import com.wave.app.util.MoneySettings
+import com.wave.app.util.date
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -82,6 +84,28 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addIncome(title: String, amount: Double, date: LocalDate) = viewModelScope.launch {
         repository.saveIncome(Income(title = title, amount = amount, dateEpochDay = date.toEpochDay()))
+    }
+
+    fun updateIncome(income: Income) = viewModelScope.launch {
+        val recurringId = income.recurringId
+        val recurring = recurringId?.let { repository.recurringItem(it) }
+        if (recurring != null) {
+            repository.saveRecurringItem(
+                recurring.copy(title = income.title, amount = income.amount, dayOfMonth = income.date.dayOfMonth)
+            )
+        } else {
+            repository.saveIncome(income.copy(recurringId = null))
+        }
+    }
+
+    fun deleteIncome(income: Income) = viewModelScope.launch { repository.deleteIncome(income) }
+
+    fun resetAll() = viewModelScope.launch {
+        repository.clearAll()
+        settingsStore.reset()
+        MoneySettings.currency = AppCurrency.TRY
+        isUnlocked = false
+        welcomeShown = false
     }
 
     fun saveRecurringItem(item: RecurringItem) = viewModelScope.launch { repository.saveRecurringItem(item) }

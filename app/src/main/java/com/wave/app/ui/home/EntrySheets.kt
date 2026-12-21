@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wave.app.data.Category
 import com.wave.app.data.Expense
+import com.wave.app.data.Income
 import com.wave.app.ui.components.AmountField
 import com.wave.app.ui.components.color
 import com.wave.app.ui.components.icon
@@ -136,11 +137,17 @@ fun ExpenseSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun IncomeSheet(onDismiss: () -> Unit, onSave: (String, Double, LocalDate) -> Unit) {
+fun IncomeSheet(
+    existing: Income?,
+    onDismiss: () -> Unit,
+    onSave: (Income) -> Unit,
+    onDelete: (() -> Unit)?
+) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var amountText by rememberSaveable { mutableStateOf("") }
-    var title by rememberSaveable { mutableStateOf("Ek gelir") }
-    var dateEpochDay by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
+    var amountText by rememberSaveable { mutableStateOf(existing?.amount?.toInputText() ?: "") }
+    var title by rememberSaveable { mutableStateOf(existing?.title ?: "Ek gelir") }
+    var dateEpochDay by rememberSaveable { mutableStateOf(existing?.dateEpochDay ?: LocalDate.now().toEpochDay()) }
+    val isRecurring = existing?.recurringId != null
     val amount = parseAmount(amountText)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -151,9 +158,17 @@ fun IncomeSheet(onDismiss: () -> Unit, onSave: (String, Double, LocalDate) -> Un
                 .navigationBarsPadding()
                 .imePadding()
         ) {
-            Text("Gelir ekle", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
-                "Maaşın her ay otomatik eklenir. Buraya prim, harçlık gibi ek gelirleri yazabilirsin.",
+                if (existing == null) "Gelir ekle" else "Geliri düzenle",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                when {
+                    isRecurring -> "Bu gelir her ay otomatik ekleniyor. Yaptığın değişiklik bu aydan itibaren geçerli olur."
+                    existing != null -> "Tutarı, açıklamayı veya tarihi değiştirebilirsin."
+                    else -> "Maaşın her ay otomatik eklenir. Buraya prim, harçlık gibi ek gelirleri yazabilirsin."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -172,11 +187,28 @@ fun IncomeSheet(onDismiss: () -> Unit, onSave: (String, Double, LocalDate) -> Un
             DateField(epochDay = dateEpochDay, onChange = { dateEpochDay = it })
             Spacer(Modifier.height(20.dp))
             Button(
-                onClick = { if (amount != null) onSave(title.ifBlank { "Ek gelir" }, amount, LocalDate.ofEpochDay(dateEpochDay)) },
+                onClick = {
+                    if (amount != null) {
+                        onSave(
+                            Income(
+                                id = existing?.id ?: 0,
+                                title = title.trim().ifBlank { "Ek gelir" },
+                                amount = amount,
+                                dateEpochDay = dateEpochDay,
+                                recurringId = existing?.recurringId
+                            )
+                        )
+                    }
+                },
                 enabled = amount != null,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = MaterialTheme.shapes.medium
             ) { Text("Kaydet") }
+            if (onDelete != null) {
+                TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (isRecurring) "Bu ayki geliri sil" else "Geliri sil", color = NegativeRed)
+                }
+            }
             Spacer(Modifier.height(24.dp))
         }
     }

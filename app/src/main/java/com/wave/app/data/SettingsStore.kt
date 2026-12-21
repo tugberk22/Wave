@@ -59,6 +59,7 @@ class SettingsStore(context: Context) {
     fun setReminderEnabled(enabled: Boolean) = update { it.copy(reminderEnabled = enabled) }
     fun setNickname(nickname: String) = update { it.copy(nickname = nickname) }
     fun setCurrency(currency: AppCurrency) = update { it.copy(currency = currency) }
+    fun reset() = update { AppSettings() }
 
     private companion object {
         const val KEY_ONBOARDING = "onboarding_done"

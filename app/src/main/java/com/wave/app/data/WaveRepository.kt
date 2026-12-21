@@ -1,11 +1,13 @@
 package com.wave.app.data
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 
-class WaveRepository(database: WaveDatabase) {
+class WaveRepository(private val database: WaveDatabase) {
     private val expenseDao = database.expenseDao()
     private val incomeDao = database.incomeDao()
     private val recurringDao = database.recurringDao()
@@ -26,6 +28,14 @@ class WaveRepository(database: WaveDatabase) {
     suspend fun deleteExpense(expense: Expense) = expenseDao.delete(expense)
 
     suspend fun saveIncome(income: Income) = incomeDao.upsert(income)
+
+    suspend fun deleteIncome(income: Income) = incomeDao.delete(income)
+
+    suspend fun recurringItem(id: Long) = recurringDao.getAll().firstOrNull { it.id == id }
+
+    suspend fun clearAll() = recurringLock.withLock {
+        withContext(Dispatchers.IO) { database.clearAllTables() }
+    }
 
     suspend fun saveRecurringItem(item: RecurringItem, today: LocalDate = LocalDate.now()) = recurringLock.withLock {
         if (item.id == 0L) {

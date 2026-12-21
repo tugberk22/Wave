@@ -30,6 +30,9 @@ interface IncomeDao {
     @Upsert
     suspend fun upsert(income: Income)
 
+    @Delete
+    suspend fun delete(income: Income)
+
     @Query("DELETE FROM incomes WHERE recurringId = :recurringId AND dateEpochDay BETWEEN :startDay AND :endDay")
     suspend fun deleteRecurringBetween(recurringId: Long, startDay: Long, endDay: Long)
 }

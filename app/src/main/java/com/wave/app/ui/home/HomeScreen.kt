@@ -50,6 +50,9 @@ import com.wave.app.ui.components.color
 import com.wave.app.ui.components.icon
 import com.wave.app.ui.components.netColor
 import com.wave.app.ui.theme.NegativeRed
+import com.wave.app.data.Income
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import com.wave.app.ui.theme.PositiveGreen
 import com.wave.app.ui.theme.SoftTurquoise
 import com.wave.app.ui.theme.WaveBlue
 import com.wave.app.util.CategoryTotal
@@ -86,6 +89,8 @@ fun HomeScreen(viewModel: WaveViewModel, modifier: Modifier = Modifier) {
 
     var editingExpense by remember { mutableStateOf<Expense?>(null) }
     var showIncomeSheet by remember { mutableStateOf(false) }
+    var editingIncome by remember { mutableStateOf<Income?>(null) }
+    val monthIncomes = incomes.incomesInMonth(currentMonth)
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -104,6 +109,20 @@ fun HomeScreen(viewModel: WaveViewModel, modifier: Modifier = Modifier) {
         item { WeekCard(expenses) }
         item { CategoryCard(categoryTotals, spent, budgets) }
         item { MainGoalCard(mainGoal) }
+        if (monthIncomes.isNotEmpty()) {
+            item { SectionTitle("Bu ayın gelirleri") }
+            items(monthIncomes, key = { "income-${it.id}" }) { income ->
+                ListRow(
+                    icon = Icons.Rounded.AccountBalanceWallet,
+                    iconTint = PositiveGreen,
+                    title = income.title,
+                    subtitle = if (income.recurringId != null) "Her ay · ${income.date.displayName()}" else income.date.displayName(),
+                    trailing = "+${formatMoney(income.amount)}",
+                    trailingColor = PositiveGreen,
+                    onClick = { editingIncome = income }
+                )
+            }
+        }
         item { SectionTitle("Son harcamalar") }
         if (monthExpenses.isEmpty()) {
             item { EmptyHint("Bu ay henüz harcama yok. + ile ekleyebilirsin.") }
@@ -137,10 +156,27 @@ fun HomeScreen(viewModel: WaveViewModel, modifier: Modifier = Modifier) {
 
     if (showIncomeSheet) {
         IncomeSheet(
+            existing = null,
             onDismiss = { showIncomeSheet = false },
-            onSave = { title, amount, date ->
-                viewModel.addIncome(title, amount, date)
+            onSave = {
+                viewModel.addIncome(it.title, it.amount, it.date)
                 showIncomeSheet = false
+            },
+            onDelete = null
+        )
+    }
+
+    editingIncome?.let { income ->
+        IncomeSheet(
+            existing = income,
+            onDismiss = { editingIncome = null },
+            onSave = {
+                viewModel.updateIncome(it)
+                editingIncome = null
+            },
+            onDelete = {
+                viewModel.deleteIncome(income)
+                editingIncome = null
             }
         )
     }
