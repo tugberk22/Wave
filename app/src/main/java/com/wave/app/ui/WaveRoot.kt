@@ -22,7 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.wave.app.ui.theme.WaveBlue
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.wave.app.data.AppSettings
 import com.wave.app.ui.goals.GoalsScreen
@@ -32,6 +31,7 @@ import com.wave.app.ui.lock.PinLockScreen
 import com.wave.app.ui.onboarding.OnboardingScreen
 import com.wave.app.ui.settings.SettingsScreen
 import com.wave.app.ui.summary.SummaryScreen
+import com.wave.app.ui.theme.WaveBlue
 import com.wave.app.ui.welcome.WelcomeScreen
 
 enum class MainTab(val label: String, val icon: ImageVector) {

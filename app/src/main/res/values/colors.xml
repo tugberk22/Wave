@@ -1,6 +1,5 @@
 <resources>
     <color name="wave_blue">#2F6BFF</color>
-    <color name="white">#FFFFFF</color>
     <color name="light_background">#E3F0FF</color>
     <color name="night_background">#1D3F9E</color>
 </resources>

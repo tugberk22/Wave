@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.FilledTonalButton
@@ -36,6 +37,7 @@ import com.wave.app.data.Category
 import com.wave.app.data.Expense
 import com.wave.app.data.Goal
 import com.wave.app.data.GoalIcon
+import com.wave.app.data.Income
 import com.wave.app.ui.WaveViewModel
 import com.wave.app.ui.components.BarChart
 import com.wave.app.ui.components.ChartSlice
@@ -50,15 +52,11 @@ import com.wave.app.ui.components.color
 import com.wave.app.ui.components.icon
 import com.wave.app.ui.components.netColor
 import com.wave.app.ui.theme.NegativeRed
-import com.wave.app.data.Income
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import com.wave.app.ui.theme.PositiveGreen
 import com.wave.app.ui.theme.SoftTurquoise
 import com.wave.app.ui.theme.WaveBlue
 import com.wave.app.util.CategoryTotal
 import com.wave.app.util.between
-import com.wave.app.util.shortName
-import com.wave.app.util.startOfWeek
 import com.wave.app.util.categoryType
 import com.wave.app.util.date
 import com.wave.app.util.displayName
@@ -67,6 +65,8 @@ import com.wave.app.util.formatSignedMoney
 import com.wave.app.util.inMonth
 import com.wave.app.util.incomeTotal
 import com.wave.app.util.incomesInMonth
+import com.wave.app.util.shortName
+import com.wave.app.util.startOfWeek
 import com.wave.app.util.total
 import com.wave.app.util.totalsByCategory
 import java.time.LocalDate
@@ -82,7 +82,8 @@ fun HomeScreen(viewModel: WaveViewModel, modifier: Modifier = Modifier) {
     val currentMonth = YearMonth.now()
     val monthExpenses = expenses.inMonth(currentMonth)
     val spent = monthExpenses.total()
-    val earned = incomes.incomesInMonth(currentMonth).incomeTotal()
+    val monthIncomes = incomes.incomesInMonth(currentMonth)
+    val earned = monthIncomes.incomeTotal()
     val net = earned - spent
     val categoryTotals = monthExpenses.totalsByCategory()
     val mainGoal = goals.firstOrNull { it.isMain }
@@ -90,7 +91,6 @@ fun HomeScreen(viewModel: WaveViewModel, modifier: Modifier = Modifier) {
     var editingExpense by remember { mutableStateOf<Expense?>(null) }
     var showIncomeSheet by remember { mutableStateOf(false) }
     var editingIncome by remember { mutableStateOf<Income?>(null) }
-    val monthIncomes = incomes.incomesInMonth(currentMonth)
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),

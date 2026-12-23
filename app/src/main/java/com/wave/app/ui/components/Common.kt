@@ -35,8 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wave.app.ui.theme.NegativeRed
-import com.wave.app.util.MoneySettings
 import com.wave.app.ui.theme.PositiveGreen
+import com.wave.app.util.MoneySettings
 
 @Composable
 fun WaveCard(

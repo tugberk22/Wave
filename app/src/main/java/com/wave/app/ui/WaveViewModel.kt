@@ -7,12 +7,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wave.app.WaveApp
+import com.wave.app.data.AppCurrency
 import com.wave.app.data.Category
 import com.wave.app.data.Expense
 import com.wave.app.data.Goal
 import com.wave.app.data.Income
 import com.wave.app.data.RecurringItem
-import com.wave.app.data.AppCurrency
 import com.wave.app.data.ThemeMode
 import com.wave.app.export.ReportExporter
 import com.wave.app.util.MoneySettings
@@ -43,15 +43,15 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
     var isUnlocked by mutableStateOf(false)
         private set
 
+    var welcomeShown by mutableStateOf(false)
+        private set
+
     init {
         viewModelScope.launch { repository.applyRecurringItems() }
     }
 
     private fun <T> Flow<T>.asState(initial: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.Eagerly, initial)
-
-    var welcomeShown by mutableStateOf(false)
-        private set
 
     fun finishWelcome() {
         welcomeShown = true

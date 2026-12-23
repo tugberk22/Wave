@@ -14,16 +14,15 @@ import com.wave.app.util.date
 import com.wave.app.util.displayName
 import com.wave.app.util.formatMoney
 import com.wave.app.util.formatSignedMoney
+import com.wave.app.util.inMonth
 import com.wave.app.util.incomeTotal
 import com.wave.app.util.incomesInMonth
-import com.wave.app.util.inMonth
 import com.wave.app.util.total
 import com.wave.app.util.totalsByCategory
 import java.io.File
 import java.time.YearMonth
 
 class ReportExporter(private val context: Context) {
-
     fun exportPdf(month: YearMonth, allExpenses: List<Expense>, allIncomes: List<Income>): File {
         val expenses = allExpenses.inMonth(month).sortedBy { it.dateEpochDay }
         val incomes = allIncomes.incomesInMonth(month)
