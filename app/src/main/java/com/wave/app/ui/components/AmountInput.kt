@@ -5,7 +5,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 
-fun cleanAmountInput(input: String): String {
+internal fun cleanAmountInput(input: String): String {
     val unified = input.replace('.', ',').filter { it.isDigit() || it == ',' }
     val commaIndex = unified.indexOf(',')
     if (commaIndex == -1) return unified.trimStart('0').ifEmpty { if (unified.isEmpty()) "" else "0" }
@@ -14,7 +14,7 @@ fun cleanAmountInput(input: String): String {
     return "$wholePart,$decimalPart"
 }
 
-object ThousandSeparatorTransformation : VisualTransformation {
+internal object ThousandSeparatorTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val raw = text.text
         val commaIndex = raw.indexOf(',').let { if (it == -1) raw.length else it }

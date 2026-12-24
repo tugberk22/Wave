@@ -12,31 +12,44 @@ import com.wave.app.data.Category
 import com.wave.app.data.Expense
 import com.wave.app.data.Goal
 import com.wave.app.data.Income
+import com.wave.app.data.Profile
 import com.wave.app.data.RecurringItem
 import com.wave.app.data.ThemeMode
+import com.wave.app.data.WaveRepository
 import com.wave.app.export.ReportExporter
-import com.wave.app.util.MoneySettings
 import com.wave.app.util.date
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class WaveViewModel(application: Application) : AndroidViewModel(application) {
-    private val waveApp = application as WaveApp
-    private val repository = waveApp.repository
-    private val settingsStore = waveApp.settings
+    private val profileManager = (application as WaveApp).profiles
+    private val repository get() = profileManager.active.value.repository
+    private val settingsStore get() = profileManager.active.value.settings
 
-    val settings = settingsStore.state
-    val expenses = repository.expenses.asState(emptyList())
-    val incomes = repository.incomes.asState(emptyList())
-    val recurringItems = repository.recurringItems.asState(emptyList())
-    val goals = repository.goals.asState(emptyList())
-    val budgets = repository.budgets
+    val settings = profileManager.active
+        .flatMapLatest { it.settings.state }
+        .asState(settingsStore.state.value)
+    val profiles = profileManager.sessions
+        .flatMapLatest { sessions ->
+            combine(sessions.map { session -> session.settings.state.map { Profile(session.id, it.nickname.orEmpty()) } }) { it.toList() }
+        }
+        .asState(emptyList())
+    val activeProfileId get() = profileManager.active.value.id
+    val expenses = activeData { it.expenses }.asState(emptyList())
+    val incomes = activeData { it.incomes }.asState(emptyList())
+    val recurringItems = activeData { it.recurringItems }.asState(emptyList())
+    val goals = activeData { it.goals }.asState(emptyList())
+    val budgets = activeData { it.budgets }
         .map { list -> list.associate { Category.fromName(it.category) to it.limitAmount } }
         .asState(emptyMap())
 
@@ -47,8 +60,13 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     init {
-        viewModelScope.launch { repository.applyRecurringItems() }
+        viewModelScope.launch {
+            profileManager.active.collect { it.repository.applyRecurringItems() }
+        }
     }
+
+    private fun <T> activeData(select: (WaveRepository) -> Flow<T>): Flow<T> =
+        profileManager.active.flatMapLatest { select(it.repository) }
 
     private fun <T> Flow<T>.asState(initial: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.Eagerly, initial)
@@ -63,9 +81,30 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
         isUnlocked = true
     }
 
+    fun createProfile(name: String) {
+        showWelcomeAgain()
+        profileManager.create(name)
+    }
+
+    fun switchProfile(id: Int) {
+        showWelcomeAgain()
+        profileManager.switchTo(id)
+    }
+
+    fun deleteActiveProfile() {
+        showWelcomeAgain()
+        viewModelScope.launch { profileManager.deleteActive() }
+    }
+
+    private fun showWelcomeAgain() {
+        isUnlocked = false
+        welcomeShown = false
+    }
+
     fun finishOnboarding(salary: Double?, salaryDay: Int) = viewModelScope.launch {
+        val session = profileManager.active.value
         if (salary != null) {
-            repository.saveRecurringItem(
+            session.repository.saveRecurringItem(
                 RecurringItem(
                     title = "Maaş",
                     amount = salary,
@@ -75,7 +114,7 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
         }
-        settingsStore.setOnboardingDone()
+        session.settings.setOnboardingDone()
     }
 
     fun saveExpense(expense: Expense) = viewModelScope.launch { repository.saveExpense(expense) }
@@ -87,8 +126,7 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateIncome(income: Income) = viewModelScope.launch {
-        val recurringId = income.recurringId
-        val recurring = recurringId?.let { repository.recurringItem(it) }
+        val recurring = income.recurringId?.let { repository.recurringItem(it) }
         if (recurring != null) {
             repository.saveRecurringItem(
                 recurring.copy(title = income.title, amount = income.amount, dayOfMonth = income.date.dayOfMonth)
@@ -100,12 +138,11 @@ class WaveViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteIncome(income: Income) = viewModelScope.launch { repository.deleteIncome(income) }
 
-    fun resetAll() = viewModelScope.launch {
-        repository.clearAll()
-        settingsStore.reset()
-        MoneySettings.currency = AppCurrency.TRY
-        isUnlocked = false
-        welcomeShown = false
+    fun resetActiveProfile() = viewModelScope.launch {
+        val session = profileManager.active.value
+        session.repository.clearAll()
+        session.settings.reset()
+        showWelcomeAgain()
     }
 
     fun saveRecurringItem(item: RecurringItem) = viewModelScope.launch { repository.saveRecurringItem(item) }

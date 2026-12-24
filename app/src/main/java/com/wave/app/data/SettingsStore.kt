@@ -26,8 +26,10 @@ data class AppSettings(
     val currency: AppCurrency = AppCurrency.TRY
 )
 
-class SettingsStore(context: Context) {
-    private val prefs = context.getSharedPreferences("wave_settings", Context.MODE_PRIVATE)
+const val NICKNAME_MAX_LENGTH = 20
+
+class SettingsStore(context: Context, prefsName: String) {
+    private val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
     private val mutableState = MutableStateFlow(readFromDisk())
     val state: StateFlow<AppSettings> = mutableState.asStateFlow()
 

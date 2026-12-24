@@ -23,12 +23,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wave.app.data.AppSettings
 import com.wave.app.ui.goals.GoalsScreen
 import com.wave.app.ui.home.ExpenseSheet
 import com.wave.app.ui.home.HomeScreen
 import com.wave.app.ui.lock.PinLockScreen
 import com.wave.app.ui.onboarding.OnboardingScreen
+import com.wave.app.ui.profile.ProfileSheet
 import com.wave.app.ui.settings.SettingsScreen
 import com.wave.app.ui.summary.SummaryScreen
 import com.wave.app.ui.theme.WaveBlue
@@ -43,6 +45,9 @@ enum class MainTab(val label: String, val icon: ImageVector) {
 
 @Composable
 fun WaveRoot(viewModel: WaveViewModel, settings: AppSettings) {
+    var showProfiles by rememberSaveable { mutableStateOf(false) }
+    val openProfiles = { showProfiles = true }
+
     when {
         !viewModel.welcomeShown -> WelcomeScreen(
             nickname = settings.nickname,
@@ -52,14 +57,32 @@ fun WaveRoot(viewModel: WaveViewModel, settings: AppSettings) {
         !settings.onboardingDone -> OnboardingScreen(onFinish = viewModel::finishOnboarding)
         settings.pin != null && !viewModel.isUnlocked -> PinLockScreen(
             correctPin = settings.pin,
-            onUnlocked = viewModel::unlock
+            onUnlocked = viewModel::unlock,
+            onSwitchProfile = openProfiles
         )
-        else -> MainScreen(viewModel, settings)
+        else -> MainScreen(viewModel, settings, openProfiles)
+    }
+
+    if (showProfiles) {
+        val profiles by viewModel.profiles.collectAsStateWithLifecycle()
+        ProfileSheet(
+            profiles = profiles,
+            activeId = viewModel.activeProfileId,
+            onDismiss = { showProfiles = false },
+            onSelect = {
+                showProfiles = false
+                viewModel.switchProfile(it)
+            },
+            onCreate = {
+                showProfiles = false
+                viewModel.createProfile(it)
+            }
+        )
     }
 }
 
 @Composable
-private fun MainScreen(viewModel: WaveViewModel, settings: AppSettings) {
+private fun MainScreen(viewModel: WaveViewModel, settings: AppSettings, onOpenProfiles: () -> Unit) {
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var showAddExpense by rememberSaveable { mutableStateOf(false) }
 
@@ -93,10 +116,10 @@ private fun MainScreen(viewModel: WaveViewModel, settings: AppSettings) {
     ) { innerPadding ->
         val contentModifier = Modifier.padding(innerPadding)
         when (selectedTab) {
-            MainTab.HOME -> HomeScreen(viewModel, contentModifier)
+            MainTab.HOME -> HomeScreen(viewModel, settings.nickname.orEmpty(), onOpenProfiles, contentModifier)
             MainTab.SUMMARY -> SummaryScreen(viewModel, contentModifier)
             MainTab.GOALS -> GoalsScreen(viewModel, contentModifier)
-            MainTab.SETTINGS -> SettingsScreen(viewModel, settings, contentModifier)
+            MainTab.SETTINGS -> SettingsScreen(viewModel, settings, onOpenProfiles, contentModifier)
         }
     }
 

@@ -11,7 +11,7 @@ import java.time.YearMonth
 import java.util.Locale
 import kotlin.math.abs
 
-private val turkishLocale = Locale("tr", "TR")
+val turkishLocale = Locale("tr", "TR")
 
 private val moneyFormat = NumberFormat.getNumberInstance(turkishLocale).apply {
     minimumFractionDigits = 0
@@ -31,11 +31,12 @@ private val shortDayNames = listOf("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "P
 
 fun formatNumber(amount: Double): String = moneyFormat.format(amount)
 
-fun formatMoney(amount: Double): String = "${formatNumber(amount)} ${MoneySettings.currency.symbol}"
+fun formatMoney(amount: Double, currency: AppCurrency = MoneySettings.currency): String =
+    "${formatNumber(amount)} ${currency.symbol}"
 
 fun formatSignedMoney(amount: Double): String {
     val sign = if (amount >= 0) "+" else "-"
-    return "$sign${formatNumber(abs(amount))} ${MoneySettings.currency.symbol}"
+    return "$sign${formatMoney(abs(amount))}"
 }
 
 fun monthName(month: Int): String = monthNames[month - 1]
@@ -49,7 +50,7 @@ fun DayOfWeek.shortName(): String = shortDayNames[value - 1]
 fun LocalDate.displayName(): String = "$dayOfMonth ${monthName(monthValue)} $year"
 
 fun parseAmount(text: String): Double? {
-    val cleaned = text.trim().replace(" ", "").replace("₺", "")
+    val cleaned = text.trim().replace(" ", "")
     if (cleaned.isEmpty()) return null
     val normalized = if (cleaned.contains(',')) cleaned.replace(".", "").replace(',', '.') else cleaned
     return normalized.toDoubleOrNull()?.takeIf { it > 0 }

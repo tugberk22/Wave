@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +36,7 @@ import com.wave.app.ui.theme.NegativeRed
 const val PIN_LENGTH = 4
 
 @Composable
-fun PinLockScreen(correctPin: String, onUnlocked: () -> Unit) {
+fun PinLockScreen(correctPin: String, onUnlocked: () -> Unit, onSwitchProfile: () -> Unit) {
     var enteredPin by rememberSaveable { mutableStateOf("") }
     var showError by rememberSaveable { mutableStateOf(false) }
 
@@ -76,11 +77,13 @@ fun PinLockScreen(correctPin: String, onUnlocked: () -> Unit) {
             onDigit = ::onDigit,
             onDelete = { enteredPin = enteredPin.dropLast(1) }
         )
+        Spacer(Modifier.height(16.dp))
+        TextButton(onClick = onSwitchProfile) { Text("Profil değiştir") }
     }
 }
 
 @Composable
-fun PinDots(filledCount: Int) {
+private fun PinDots(filledCount: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         repeat(PIN_LENGTH) { index ->
             Box(
@@ -97,7 +100,7 @@ fun PinDots(filledCount: Int) {
 }
 
 @Composable
-fun NumberPad(onDigit: (Char) -> Unit, onDelete: () -> Unit) {
+private fun NumberPad(onDigit: (Char) -> Unit, onDelete: () -> Unit) {
     val rows = listOf("123", "456", "789", " 0<")
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         rows.forEach { row ->

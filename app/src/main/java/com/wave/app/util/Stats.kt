@@ -36,14 +36,17 @@ fun List<Expense>.totalsByCategory(): List<CategoryTotal> =
         .map { (category, items) -> CategoryTotal(category, items.total()) }
         .sortedByDescending { it.total }
 
+fun List<Expense>.dailyTotals(days: List<LocalDate>): List<Double> =
+    days.map { day -> filter { it.date == day }.total() }
+
 fun LocalDate.startOfWeek(): LocalDate = with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
 fun buildYearStatements(
     year: Int,
     expenses: List<Expense>,
-    incomes: List<Income>,
-    today: LocalDate = LocalDate.now()
+    incomes: List<Income>
 ): List<MonthStatement> {
+    val today = LocalDate.now()
     val lastMonth = when {
         year < today.year -> 12
         year == today.year -> today.monthValue

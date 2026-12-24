@@ -4,7 +4,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 import java.time.YearMonth
 
 class WaveRepository(private val database: WaveDatabase) {
@@ -37,21 +36,22 @@ class WaveRepository(private val database: WaveDatabase) {
         withContext(Dispatchers.IO) { database.clearAllTables() }
     }
 
-    suspend fun saveRecurringItem(item: RecurringItem, today: LocalDate = LocalDate.now()) = recurringLock.withLock {
+    suspend fun saveRecurringItem(item: RecurringItem) = recurringLock.withLock {
+        val currentMonth = YearMonth.now()
         if (item.id == 0L) {
             val newId = recurringDao.insert(item.copy(lastAddedMonth = ""))
-            addEntryForMonth(item.copy(id = newId), YearMonth.from(today))
+            addEntryForMonth(item.copy(id = newId), currentMonth)
         } else {
-            removeEntryForMonth(item.id, YearMonth.from(today))
+            removeEntryForMonth(item.id, currentMonth)
             recurringDao.upsert(item)
-            addEntryForMonth(item, YearMonth.from(today))
+            addEntryForMonth(item, currentMonth)
         }
     }
 
     suspend fun deleteRecurringItem(item: RecurringItem) = recurringDao.delete(item)
 
-    suspend fun applyRecurringItems(today: LocalDate = LocalDate.now()) = recurringLock.withLock {
-        val currentMonth = YearMonth.from(today)
+    suspend fun applyRecurringItems() = recurringLock.withLock {
+        val currentMonth = YearMonth.now()
         recurringDao.getAll()
             .filter { it.lastAddedMonth != currentMonth.toString() }
             .forEach { addEntryForMonth(it, currentMonth) }

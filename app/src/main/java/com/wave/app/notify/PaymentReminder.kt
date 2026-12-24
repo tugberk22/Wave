@@ -19,6 +19,7 @@ import androidx.work.WorkerParameters
 import com.wave.app.MainActivity
 import com.wave.app.R
 import com.wave.app.WaveApp
+import com.wave.app.data.ProfileSession
 import com.wave.app.data.RecurringItem
 import com.wave.app.util.formatMoney
 import java.time.LocalDate
@@ -44,21 +45,22 @@ object PaymentReminder {
             .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
-    fun itemsDueTomorrow(items: List<RecurringItem>, today: LocalDate = LocalDate.now()): List<RecurringItem> {
-        val tomorrow = today.plusDays(1)
+    fun itemsDueTomorrow(items: List<RecurringItem>): List<RecurringItem> {
+        val tomorrow = LocalDate.now().plusDays(1)
         val monthOfTomorrow = YearMonth.from(tomorrow)
         return items.filter { item ->
             !item.isIncome && item.dayOfMonth.coerceIn(1, monthOfTomorrow.lengthOfMonth()) == tomorrow.dayOfMonth
         }
     }
 
-    fun canNotify(context: Context): Boolean =
+    private fun canNotify(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
 
-    fun showReminder(context: Context, item: RecurringItem) {
+    fun showReminder(context: Context, session: ProfileSession, item: RecurringItem) {
         if (!canNotify(context)) return
+        val settings = session.settings.state.value
         val openAppIntent = PendingIntent.getActivity(
             context,
             0,
@@ -68,12 +70,13 @@ object PaymentReminder {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Yarın ödeme günü")
-            .setContentText("${item.title}: ${formatMoney(item.amount)}")
+            .setContentText("${item.title}: ${formatMoney(item.amount, settings.currency)}")
+            .setSubText(settings.nickname)
             .setContentIntent(openAppIntent)
             .setAutoCancel(true)
             .build()
         try {
-            NotificationManagerCompat.from(context).notify(item.id.toInt(), notification)
+            NotificationManagerCompat.from(context).notify("profile_${session.id}", item.id.toInt(), notification)
         } catch (_: SecurityException) {
         }
     }
@@ -81,11 +84,12 @@ object PaymentReminder {
 
 class DailyCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val app = applicationContext as WaveApp
-        app.repository.applyRecurringItems()
-        if (app.settings.state.value.reminderEnabled) {
-            PaymentReminder.itemsDueTomorrow(app.repository.allRecurringItems())
-                .forEach { PaymentReminder.showReminder(applicationContext, it) }
+        (applicationContext as WaveApp).profiles.sessions.value.forEach { session ->
+            session.repository.applyRecurringItems()
+            if (session.settings.state.value.reminderEnabled) {
+                PaymentReminder.itemsDueTomorrow(session.repository.allRecurringItems())
+                    .forEach { PaymentReminder.showReminder(applicationContext, session, it) }
+            }
         }
         return Result.success()
     }

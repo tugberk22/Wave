@@ -13,15 +13,8 @@ android {
         applicationId = "com.wave.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-        }
+        versionCode = 2
+        versionName = "1.1"
     }
 
     compileOptions {
@@ -31,6 +24,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

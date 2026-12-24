@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.dp
 
 val WaveBlue = Color(0xFF2F6BFF)
 val WaveBlueDark = Color(0xFF0B3A9E)
-val WaveBlueLight = Color(0xFF00D1FF)
 val IceBlue = Color(0xFFE3F0FF)
 val SoftTurquoise = Color(0xFF00D1FF)
 val PositiveGreen = Color(0xFF2E9E6B)
@@ -46,7 +45,7 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = WaveBlueLight,
+    primary = SoftTurquoise,
     onPrimary = Color(0xFF00315C),
     primaryContainer = Color(0xFF1F6FC8),
     onPrimaryContainer = Color.White,

@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,14 +50,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wave.app.data.NICKNAME_MAX_LENGTH
 import com.wave.app.ui.theme.Poppins
 import com.wave.app.ui.theme.SoftTurquoise
 import com.wave.app.ui.theme.WaveBlue
 import com.wave.app.ui.theme.WaveBlueDark
+import com.wave.app.util.greetingFor
 import kotlinx.coroutines.delay
 
 private const val GREETING_DURATION_MS = 1600L
-private const val NICKNAME_MAX_LENGTH = 20
 
 @Composable
 fun WelcomeScreen(
@@ -90,13 +92,14 @@ private fun Greeting(nickname: String, onFinished: () -> Unit) {
         delay(GREETING_DURATION_MS)
         onFinished()
     }
+    val greeting = remember { greetingFor() }
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            "Hoşgeldin",
+            greeting,
             color = Color.White.copy(alpha = 0.9f),
             fontFamily = Poppins,
             fontWeight = FontWeight.Light,
@@ -111,14 +114,19 @@ private fun Greeting(nickname: String, onFinished: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(12.dp))
-        Text(
-            "hayallerin için biriktir :)",
-            color = Color.White.copy(alpha = 0.9f),
-            fontFamily = Poppins,
-            fontWeight = FontWeight.Light,
-            fontSize = 15.sp
-        )
+        Slogan()
     }
+}
+
+@Composable
+private fun Slogan() {
+    Text(
+        "hayallerin için biriktir :)",
+        color = Color.White.copy(alpha = 0.9f),
+        fontFamily = Poppins,
+        fontWeight = FontWeight.Light,
+        fontSize = 15.sp
+    )
 }
 
 @Composable
@@ -145,13 +153,7 @@ private fun NicknameForm(onSave: (String) -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
-        Text(
-            "hayallerin için biriktir :)",
-            color = Color.White.copy(alpha = 0.9f),
-            fontFamily = Poppins,
-            fontWeight = FontWeight.Light,
-            fontSize = 15.sp
-        )
+        Slogan()
         Spacer(Modifier.height(40.dp))
         Box(
             modifier = Modifier.size(64.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)),

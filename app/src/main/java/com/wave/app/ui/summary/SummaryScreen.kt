@@ -6,29 +6,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,9 +34,13 @@ import com.wave.app.data.Income
 import com.wave.app.ui.WaveViewModel
 import com.wave.app.ui.components.BarChart
 import com.wave.app.ui.components.EmptyHint
+import com.wave.app.ui.components.ExpenseRow
+import com.wave.app.ui.components.FormSheet
 import com.wave.app.ui.components.ListRow
+import com.wave.app.ui.components.PeriodSwitcher
 import com.wave.app.ui.components.ProgressBar
 import com.wave.app.ui.components.SectionTitle
+import com.wave.app.ui.components.SegmentedChoice
 import com.wave.app.ui.components.WaveCard
 import com.wave.app.ui.components.color
 import com.wave.app.ui.components.icon
@@ -59,13 +49,14 @@ import com.wave.app.ui.theme.PositiveGreen
 import com.wave.app.util.MonthStatement
 import com.wave.app.util.between
 import com.wave.app.util.buildYearStatements
-import com.wave.app.util.categoryType
+import com.wave.app.util.dailyTotals
 import com.wave.app.util.date
 import com.wave.app.util.displayName
 import com.wave.app.util.formatMoney
 import com.wave.app.util.formatSignedMoney
 import com.wave.app.util.inMonth
 import com.wave.app.util.inYear
+import com.wave.app.util.incomeTotal
 import com.wave.app.util.incomesInMonth
 import com.wave.app.util.monthName
 import com.wave.app.util.shortMonthName
@@ -82,7 +73,6 @@ private enum class SummaryPeriod(val label: String) {
     YEAR("Yıllık")
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SummaryScreen(viewModel: WaveViewModel, modifier: Modifier = Modifier) {
     val expenses by viewModel.expenses.collectAsStateWithLifecycle()
@@ -96,29 +86,18 @@ fun SummaryScreen(viewModel: WaveViewModel, modifier: Modifier = Modifier) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 20.dp, top = 16.dp)
         )
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-            SummaryPeriod.entries.forEachIndexed { index, option ->
-                SegmentedButton(
-                    selected = period == option,
-                    onClick = { period = option },
-                    shape = SegmentedButtonDefaults.itemShape(index, SummaryPeriod.entries.size)
-                ) { Text(option.label) }
-            }
-        }
+        SegmentedChoice(
+            options = SummaryPeriod.entries,
+            selected = period,
+            label = { it.label },
+            onSelect = { period = it },
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+        )
         when (period) {
             SummaryPeriod.WEEK -> WeeklyView(expenses)
             SummaryPeriod.MONTH -> MonthlyStatementView(expenses, incomes)
             SummaryPeriod.YEAR -> YearlyView(expenses)
         }
-    }
-}
-
-@Composable
-private fun PeriodSwitcher(title: String, onPrevious: () -> Unit, onNext: () -> Unit, canGoNext: Boolean) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onPrevious) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Önceki") }
-        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        IconButton(onClick = onNext, enabled = canGoNext) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Sonraki") }
     }
 }
 
@@ -129,8 +108,6 @@ private fun WeeklyView(expenses: List<Expense>) {
     val weekEnd = weekStart.plusDays(6)
     val weekExpenses = expenses.between(weekStart, weekEnd)
     val days = (0L..6L).map { weekStart.plusDays(it) }
-    val dailyTotals = days.map { day -> weekExpenses.filter { it.date == day }.total() }
-    val todayIndex = days.indexOf(LocalDate.now())
 
     LazyColumn(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
@@ -149,7 +126,11 @@ private fun WeeklyView(expenses: List<Expense>) {
                 Text("Bu hafta harcanan", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(formatMoney(weekExpenses.total()), fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(16.dp))
-                BarChart(values = dailyTotals, labels = days.map { it.dayOfWeek.shortName() }, highlightIndex = todayIndex)
+                BarChart(
+                    values = weekExpenses.dailyTotals(days),
+                    labels = days.map { it.dayOfWeek.shortName() },
+                    highlightIndex = days.indexOf(LocalDate.now())
+                )
             }
         }
         item { SectionTitle("Haftanın harcamaları") }
@@ -271,61 +252,39 @@ private fun YearlyView(expenses: List<Expense>) {
 }
 
 @Composable
-private fun ExpenseRow(expense: Expense) {
-    ListRow(
-        icon = expense.categoryType.icon,
-        iconTint = expense.categoryType.color,
-        title = expense.note.ifBlank { expense.categoryType.label },
-        subtitle = "${expense.categoryType.label} · ${expense.date.displayName()}",
-        trailing = "-${formatMoney(expense.amount)}"
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 private fun MonthDetailSheet(month: YearMonth, expenses: List<Expense>, incomes: List<Income>, onDismiss: () -> Unit) {
     val monthExpenses = expenses.inMonth(month)
     val monthIncomes = incomes.incomesInMonth(month)
-    val incomeTotal = monthIncomes.sumOf { it.amount }
+    val incomeTotal = monthIncomes.incomeTotal()
     val expenseTotal = monthExpenses.total()
     val net = incomeTotal - expenseTotal
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .navigationBarsPadding()
-        ) {
-            Text(month.displayName(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(formatSignedMoney(net), color = netColor(net), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-            SectionTitle("Gelirler · ${formatMoney(incomeTotal)}")
-            if (monthIncomes.isEmpty()) EmptyHint("Gelir yok.")
-            monthIncomes.forEach { income ->
-                ListRow(
-                    icon = Icons.Rounded.AccountBalanceWallet,
-                    iconTint = PositiveGreen,
-                    title = income.title,
-                    subtitle = income.date.displayName(),
-                    trailing = "+${formatMoney(income.amount)}",
-                    trailingColor = PositiveGreen
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            SectionTitle("Giderler · ${formatMoney(expenseTotal)}")
-            if (monthExpenses.isEmpty()) EmptyHint("Harcama yok.")
-            monthExpenses.totalsByCategory().forEach { item ->
-                ListRow(
-                    icon = item.category.icon,
-                    iconTint = item.category.color,
-                    title = item.category.label,
-                    subtitle = null,
-                    trailing = "-${formatMoney(item.total)}"
-                )
-            }
-            Spacer(Modifier.height(24.dp))
+    FormSheet(title = month.displayName(), onDismiss = onDismiss) {
+        Text(formatSignedMoney(net), color = netColor(net), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        SectionTitle("Gelirler · ${formatMoney(incomeTotal)}")
+        if (monthIncomes.isEmpty()) EmptyHint("Gelir yok.")
+        monthIncomes.forEach { income ->
+            ListRow(
+                icon = Icons.Rounded.AccountBalanceWallet,
+                iconTint = PositiveGreen,
+                title = income.title,
+                subtitle = income.date.displayName(),
+                trailing = "+${formatMoney(income.amount)}",
+                trailingColor = PositiveGreen
+            )
+        }
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        SectionTitle("Giderler · ${formatMoney(expenseTotal)}")
+        if (monthExpenses.isEmpty()) EmptyHint("Harcama yok.")
+        monthExpenses.totalsByCategory().forEach { item ->
+            ListRow(
+                icon = item.category.icon,
+                iconTint = item.category.color,
+                title = item.category.label,
+                subtitle = null,
+                trailing = "-${formatMoney(item.total)}"
+            )
         }
     }
 }

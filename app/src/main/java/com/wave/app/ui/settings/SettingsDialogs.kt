@@ -4,48 +4,35 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wave.app.data.Category
 import com.wave.app.data.RecurringItem
 import com.wave.app.ui.components.AmountField
+import com.wave.app.ui.components.FormSheet
+import com.wave.app.ui.components.FormTextField
+import com.wave.app.ui.components.PeriodSwitcher
+import com.wave.app.ui.components.SaveButton
 import com.wave.app.ui.home.CategoryPicker
 import com.wave.app.ui.lock.PIN_LENGTH
 import com.wave.app.ui.theme.NegativeRed
@@ -67,7 +54,7 @@ private val expensePresets = listOf(
 
 private val fixedExpenseCategories = listOf(Category.RENT, Category.SUBSCRIPTION, Category.INTERNET, Category.OTHER)
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RecurringItemSheet(
     isIncome: Boolean,
@@ -84,90 +71,70 @@ fun RecurringItemSheet(
     var dayText by rememberSaveable { mutableStateOf(existing?.dayOfMonth?.toString() ?: "1") }
     val amount = parseAmount(amountText)
     val day = dayText.toIntOrNull()?.takeIf { it in 1..31 }
+    val heading = when {
+        isIncome && existing == null -> "Düzenli gelir ekle"
+        isIncome -> "Geliri düzenle"
+        existing == null -> "Sabit gider ekle"
+        else -> "Sabit gideri düzenle"
+    }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .navigationBarsPadding()
-                .imePadding()
-        ) {
-            val heading = when {
-                isIncome && existing == null -> "Düzenli gelir ekle"
-                isIncome -> "Geliri düzenle"
-                existing == null -> "Sabit gider ekle"
-                else -> "Sabit gideri düzenle"
-            }
-            Text(heading, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-            if (!isIncome && existing == null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    expensePresets.forEach { preset ->
-                        AssistChip(
-                            onClick = {
-                                title = preset.title
-                                category = preset.category
-                            },
-                            label = { Text(preset.title) }
-                        )
-                    }
+    FormSheet(title = heading, onDismiss = onDismiss) {
+        Spacer(Modifier.height(12.dp))
+        if (!isIncome && existing == null) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                expensePresets.forEach { preset ->
+                    AssistChip(
+                        onClick = {
+                            title = preset.title
+                            category = preset.category
+                        },
+                        label = { Text(preset.title) }
+                    )
                 }
-                Spacer(Modifier.height(8.dp))
             }
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text("Ad") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium
-            )
+            Spacer(Modifier.height(8.dp))
+        }
+        FormTextField(value = title, onValueChange = { title = it }, label = "Ad")
+        Spacer(Modifier.height(12.dp))
+        AmountField(value = amountText, onValueChange = { amountText = it }, label = "Aylık tutar")
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = dayText,
+            onValueChange = { input -> dayText = input.filter { it.isDigit() }.take(2) },
+            label = { Text("Ayın kaçında? (1-31)") },
+            singleLine = true,
+            isError = day == null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium
+        )
+        if (!isIncome) {
             Spacer(Modifier.height(12.dp))
-            AmountField(value = amountText, onValueChange = { amountText = it }, label = "Aylık tutar")
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = dayText,
-                onValueChange = { input -> dayText = input.filter { it.isDigit() }.take(2) },
-                label = { Text("Ayın kaçında? (1-31)") },
-                singleLine = true,
-                isError = day == null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium
-            )
-            if (!isIncome) {
-                Spacer(Modifier.height(12.dp))
-                Text("Kategori", style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.height(8.dp))
-                CategoryPicker(selected = category, onSelect = { category = it }, options = fixedExpenseCategories)
-            }
-            Spacer(Modifier.height(20.dp))
-            Button(
-                onClick = {
-                    if (amount != null && day != null && title.isNotBlank()) {
-                        onSave(
-                            RecurringItem(
-                                id = existing?.id ?: 0,
-                                title = title.trim(),
-                                amount = amount,
-                                category = category.name,
-                                isIncome = isIncome,
-                                dayOfMonth = day,
-                                lastAddedMonth = existing?.lastAddedMonth ?: ""
-                            )
+            Text("Kategori", style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.height(8.dp))
+            CategoryPicker(selected = category, onSelect = { category = it }, options = fixedExpenseCategories)
+        }
+        Spacer(Modifier.height(20.dp))
+        SaveButton(
+            enabled = amount != null && day != null && title.isNotBlank(),
+            onClick = {
+                if (amount != null && day != null && title.isNotBlank()) {
+                    onSave(
+                        RecurringItem(
+                            id = existing?.id ?: 0,
+                            title = title.trim(),
+                            amount = amount,
+                            category = category.name,
+                            isIncome = isIncome,
+                            dayOfMonth = day,
+                            lastAddedMonth = existing?.lastAddedMonth ?: ""
                         )
-                    }
-                },
-                enabled = amount != null && day != null && title.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = MaterialTheme.shapes.medium
-            ) { Text("Kaydet") }
-            if (onDelete != null) {
-                TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) { Text("Sil", color = NegativeRed) }
+                    )
+                }
             }
-            Spacer(Modifier.height(24.dp))
+        )
+        if (onDelete != null) {
+            TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) { Text("Sil", color = NegativeRed) }
         }
     }
 }
@@ -235,15 +202,12 @@ fun ExportDialog(onDismiss: () -> Unit, onExport: (YearMonth, Boolean) -> Unit) 
         title = { Text("Aylık özeti dışa aktar") },
         text = {
             Column {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    IconButton(onClick = { month = month.minusMonths(1) }) {
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Önceki ay")
-                    }
-                    Text(month.displayName(), modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
-                    IconButton(onClick = { month = month.plusMonths(1) }, enabled = month < YearMonth.now()) {
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Sonraki ay")
-                    }
-                }
+                PeriodSwitcher(
+                    title = month.displayName(),
+                    onPrevious = { month = month.minusMonths(1) },
+                    onNext = { month = month.plusMonths(1) },
+                    canGoNext = month < YearMonth.now()
+                )
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = { onExport(month, true) }, modifier = Modifier.fillMaxWidth()) { Text("PDF olarak paylaş") }
                 Spacer(Modifier.height(8.dp))

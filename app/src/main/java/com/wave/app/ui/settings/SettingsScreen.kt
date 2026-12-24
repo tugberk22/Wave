@@ -22,10 +22,12 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -34,9 +36,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,10 +47,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wave.app.BuildConfig
 import com.wave.app.data.AppCurrency
 import com.wave.app.data.AppSettings
 import com.wave.app.data.Category
@@ -61,6 +62,7 @@ import com.wave.app.ui.WaveViewModel
 import com.wave.app.ui.components.EmptyHint
 import com.wave.app.ui.components.IconBubble
 import com.wave.app.ui.components.ListRow
+import com.wave.app.ui.components.SegmentedChoice
 import com.wave.app.ui.components.WaveCard
 import com.wave.app.ui.components.color
 import com.wave.app.ui.components.icon
@@ -71,12 +73,17 @@ import com.wave.app.util.formatMoney
 private enum class SettingsPage { MAIN, INCOMES, FIXED_EXPENSES, BUDGETS }
 
 @Composable
-fun SettingsScreen(viewModel: WaveViewModel, settings: AppSettings, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    viewModel: WaveViewModel,
+    settings: AppSettings,
+    onOpenProfiles: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
     BackHandler(enabled = page != SettingsPage.MAIN) { page = SettingsPage.MAIN }
 
     when (page) {
-        SettingsPage.MAIN -> MainSettings(viewModel, settings, modifier, onOpen = { page = it })
+        SettingsPage.MAIN -> MainSettings(viewModel, settings, onOpenProfiles, modifier, onOpen = { page = it })
         SettingsPage.INCOMES -> RecurringListPage(viewModel, isIncome = true, modifier, onBack = { page = SettingsPage.MAIN })
         SettingsPage.FIXED_EXPENSES -> RecurringListPage(viewModel, isIncome = false, modifier, onBack = { page = SettingsPage.MAIN })
         SettingsPage.BUDGETS -> BudgetsPage(viewModel, modifier, onBack = { page = SettingsPage.MAIN })
@@ -87,12 +94,15 @@ fun SettingsScreen(viewModel: WaveViewModel, settings: AppSettings, modifier: Mo
 private fun MainSettings(
     viewModel: WaveViewModel,
     settings: AppSettings,
+    onOpenProfiles: () -> Unit,
     modifier: Modifier,
     onOpen: (SettingsPage) -> Unit
 ) {
     var showPinDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.setReminderEnabled(granted)
     }
@@ -103,6 +113,9 @@ private fun MainSettings(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item { Text("Ayarlar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+        item {
+            SettingsRow(Icons.Rounded.People, "Profiller", "Şu an: ${settings.nickname.orEmpty()}", onClick = onOpenProfiles)
+        }
         item {
             SettingsRow(Icons.Rounded.AccountBalanceWallet, "Gelirlerim", "Maaş ve düzenli gelirler") { onOpen(SettingsPage.INCOMES) }
         }
@@ -137,63 +150,43 @@ private fun MainSettings(
             )
         }
         item {
-            WaveCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconBubble(Icons.Rounded.DarkMode, MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(12.dp))
-                    Text("Görünüm", style = MaterialTheme.typography.bodyLarge)
-                }
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    ThemeMode.entries.forEachIndexed { index, mode ->
-                        SegmentedButton(
-                            selected = settings.themeMode == mode,
-                            onClick = { viewModel.setThemeMode(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size)
-                        ) { Text(mode.label) }
-                    }
-                }
-            }
+            SettingsChoiceCard(
+                icon = Icons.Rounded.DarkMode,
+                title = "Görünüm",
+                options = ThemeMode.entries,
+                selected = settings.themeMode,
+                label = { it.label },
+                onSelect = viewModel::setThemeMode
+            )
         }
         item {
-            WaveCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconBubble(Icons.Rounded.Payments, MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(12.dp))
-                    Text("Para birimi", style = MaterialTheme.typography.bodyLarge)
-                }
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    AppCurrency.entries.forEachIndexed { index, currency ->
-                        SegmentedButton(
-                            selected = settings.currency == currency,
-                            onClick = { viewModel.setCurrency(currency) },
-                            shape = SegmentedButtonDefaults.itemShape(index, AppCurrency.entries.size)
-                        ) { Text("${currency.symbol} ${currency.label}") }
-                    }
-                }
-            }
+            SettingsChoiceCard(
+                icon = Icons.Rounded.Payments,
+                title = "Para birimi",
+                options = AppCurrency.entries,
+                selected = settings.currency,
+                label = { "${it.symbol} ${it.label}" },
+                onSelect = viewModel::setCurrency
+            )
         }
         item {
             SettingsRow(Icons.Rounded.Download, "Aylık özeti dışa aktar", "PDF veya Excel (CSV) olarak paylaş") { showExportDialog = true }
         }
         item {
-            WaveCard(onClick = { showResetDialog = true }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconBubble(Icons.Rounded.RestartAlt, NegativeRed)
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Uygulamayı sıfırla", style = MaterialTheme.typography.bodyLarge, color = NegativeRed)
-                        Text(
-                            "Tüm harcamalar, gelirler, hedefler ve ayarlar silinir",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+            SettingsRow(Icons.Rounded.RestartAlt, "Bu profili sıfırla", "Bu profilin tüm kayıtları ve ayarları silinir", isDanger = true) {
+                showResetDialog = true
+            }
+        }
+        if (profiles.size > 1) {
+            item {
+                SettingsRow(Icons.Rounded.Delete, "Bu profili sil", "Profil, tüm kayıtlarıyla birlikte kaldırılır", isDanger = true) {
+                    showDeleteDialog = true
                 }
             }
         }
         item {
             Text(
-                "Wave 1.0",
+                "Wave ${BuildConfig.VERSION_NAME}",
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -212,18 +205,24 @@ private fun MainSettings(
     }
 
     if (showResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetDialog = false },
-            icon = { Icon(Icons.Rounded.RestartAlt, contentDescription = null, tint = NegativeRed) },
-            title = { Text("Her şey silinsin mi?") },
-            text = { Text("Tüm harcamaların, gelirlerin, hedeflerin, bütçelerin ve ayarların silinecek. Uygulama ilk açıldığı haline döner. Bu işlem geri alınamaz.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showResetDialog = false
-                    viewModel.resetAll()
-                }) { Text("Sıfırla", color = NegativeRed) }
-            },
-            dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text("Vazgeç") } }
+        ConfirmDialog(
+            icon = Icons.Rounded.RestartAlt,
+            title = "${settings.nickname.orEmpty()} sıfırlansın mı?",
+            text = "Bu profildeki tüm harcamalar, gelirler, hedefler, bütçeler ve ayarlar silinecek. Diğer profiller etkilenmez. Bu işlem geri alınamaz.",
+            confirmLabel = "Sıfırla",
+            onDismiss = { showResetDialog = false },
+            onConfirm = viewModel::resetActiveProfile
+        )
+    }
+
+    if (showDeleteDialog) {
+        ConfirmDialog(
+            icon = Icons.Rounded.Delete,
+            title = "${settings.nickname.orEmpty()} silinsin mi?",
+            text = "Bu profil ve içindeki tüm kayıtlar silinecek. Diğer profiller etkilenmez. Bu işlem geri alınamaz.",
+            confirmLabel = "Sil",
+            onDismiss = { showDeleteDialog = false },
+            onConfirm = viewModel::deleteActiveProfile
         )
     }
 
@@ -239,16 +238,37 @@ private fun MainSettings(
 }
 
 @Composable
-private fun SettingsRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    WaveCard(onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(icon, MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
+private fun SettingsLabel(
+    icon: ImageVector,
+    title: String,
+    subtitle: String? = null,
+    isDanger: Boolean = false,
+    trailing: @Composable () -> Unit = {}
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconBubble(icon, if (isDanger) NegativeRed else MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (isDanger) NegativeRed else Color.Unspecified)
+            if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        trailing()
+    }
+}
+
+@Composable
+private fun SettingsRow(icon: ImageVector, title: String, subtitle: String, isDanger: Boolean = false, onClick: () -> Unit) {
+    WaveCard(onClick = onClick) {
+        SettingsLabel(icon, title, subtitle, isDanger) {
+            if (!isDanger) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -262,16 +282,47 @@ private fun SettingsSwitchRow(
     onCheckedChange: (Boolean) -> Unit
 ) {
     WaveCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(icon, MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
-        }
+        SettingsLabel(icon, title, subtitle) { Switch(checked = checked, onCheckedChange = onCheckedChange) }
     }
+}
+
+@Composable
+private fun <T> SettingsChoiceCard(
+    icon: ImageVector,
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit
+) {
+    WaveCard {
+        SettingsLabel(icon, title)
+        SegmentedChoice(options, selected, label, onSelect, modifier = Modifier.padding(top = 12.dp))
+    }
+}
+
+@Composable
+private fun ConfirmDialog(
+    icon: ImageVector,
+    title: String,
+    text: String,
+    confirmLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(icon, contentDescription = null, tint = NegativeRed) },
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                onConfirm()
+            }) { Text(confirmLabel, color = NegativeRed) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } }
+    )
 }
 
 @Composable

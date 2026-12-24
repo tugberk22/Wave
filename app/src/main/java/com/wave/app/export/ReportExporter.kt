@@ -19,6 +19,7 @@ import com.wave.app.util.incomeTotal
 import com.wave.app.util.incomesInMonth
 import com.wave.app.util.total
 import com.wave.app.util.totalsByCategory
+import com.wave.app.util.turkishLocale
 import java.io.File
 import java.time.YearMonth
 
@@ -98,7 +99,7 @@ class ReportExporter(private val context: Context) {
 
     fun exportCsv(month: YearMonth, allExpenses: List<Expense>, allIncomes: List<Income>): File {
         val builder = StringBuilder()
-        builder.append('﻿')
+        builder.append('\uFEFF')
         builder.append("Tarih;Tür;Kategori;Açıklama;Tutar\n")
         allIncomes.incomesInMonth(month).sortedBy { it.dateEpochDay }.forEach {
             builder.append("${it.date};Gelir;-;${clean(it.title)};${csvAmount(it.amount)}\n")
@@ -132,5 +133,5 @@ class ReportExporter(private val context: Context) {
 
     private fun clean(text: String) = text.replace(";", ",").replace("\n", " ")
 
-    private fun csvAmount(amount: Double) = String.format(java.util.Locale("tr", "TR"), "%.2f", amount)
+    private fun csvAmount(amount: Double) = String.format(turkishLocale, "%.2f", amount)
 }

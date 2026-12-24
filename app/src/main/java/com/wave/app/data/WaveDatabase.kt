@@ -18,7 +18,7 @@ abstract class WaveDatabase : RoomDatabase() {
     abstract fun budgetDao(): BudgetDao
 
     companion object {
-        fun create(context: Context): WaveDatabase =
-            Room.databaseBuilder(context, WaveDatabase::class.java, "wave.db").build()
+        fun create(context: Context, name: String): WaveDatabase =
+            Room.databaseBuilder(context, WaveDatabase::class.java, name).build()
     }
 }

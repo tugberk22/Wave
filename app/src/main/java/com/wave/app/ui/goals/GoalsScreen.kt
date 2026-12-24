@@ -8,11 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,18 +18,13 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,8 +42,11 @@ import com.wave.app.data.GoalIcon
 import com.wave.app.ui.WaveViewModel
 import com.wave.app.ui.components.AmountField
 import com.wave.app.ui.components.EmptyHint
+import com.wave.app.ui.components.FormSheet
+import com.wave.app.ui.components.FormTextField
 import com.wave.app.ui.components.IconBubble
 import com.wave.app.ui.components.ProgressBar
+import com.wave.app.ui.components.SaveButton
 import com.wave.app.ui.components.WaveCard
 import com.wave.app.ui.components.icon
 import com.wave.app.ui.theme.NegativeRed
@@ -188,7 +182,7 @@ private fun GoalCard(goal: Goal, onStar: () -> Unit, onAddMoney: () -> Unit, onE
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GoalSheet(existing: Goal?, onDismiss: () -> Unit, onSave: (Goal) -> Unit) {
     var title by rememberSaveable { mutableStateOf(existing?.title ?: "") }
@@ -197,66 +191,47 @@ private fun GoalSheet(existing: Goal?, onDismiss: () -> Unit, onSave: (Goal) -> 
     var savedText by rememberSaveable { mutableStateOf(existing?.savedAmount?.takeIf { it > 0 }?.toInputText() ?: "") }
     val target = parseAmount(targetText)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .navigationBarsPadding()
-                .imePadding()
-        ) {
-            Text(if (existing == null) "Yeni hedef" else "Hedefi düzenle", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-            Text("Ne için biriktiriyorsun?", style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GoalIcon.entries.forEach { option ->
-                    FilterChip(
-                        selected = icon == option,
-                        onClick = {
-                            if (title.isBlank() || GoalIcon.entries.any { it.label == title }) title = option.label
-                            icon = option
-                        },
-                        label = { Text(option.label) },
-                        leadingIcon = { Icon(option.icon, contentDescription = null) }
+    FormSheet(title = if (existing == null) "Yeni hedef" else "Hedefi düzenle", onDismiss = onDismiss) {
+        Spacer(Modifier.height(12.dp))
+        Text("Ne için biriktiriyorsun?", style = MaterialTheme.typography.labelLarge)
+        Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GoalIcon.entries.forEach { option ->
+                FilterChip(
+                    selected = icon == option,
+                    onClick = {
+                        if (title.isBlank() || GoalIcon.entries.any { it.label == title }) title = option.label
+                        icon = option
+                    },
+                    label = { Text(option.label) },
+                    leadingIcon = { Icon(option.icon, contentDescription = null) }
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        FormTextField(value = title, onValueChange = { title = it }, label = "Hedef adı")
+        Spacer(Modifier.height(12.dp))
+        AmountField(value = targetText, onValueChange = { targetText = it }, label = "Hedef tutar")
+        Spacer(Modifier.height(12.dp))
+        AmountField(value = savedText, onValueChange = { savedText = it }, label = "Şu ana kadar biriken (isteğe bağlı)")
+        Spacer(Modifier.height(20.dp))
+        SaveButton(
+            enabled = target != null,
+            onClick = {
+                if (target != null) {
+                    onSave(
+                        Goal(
+                            id = existing?.id ?: 0,
+                            title = title.ifBlank { icon.label },
+                            icon = icon.name,
+                            targetAmount = target,
+                            savedAmount = parseAmount(savedText) ?: 0.0,
+                            isMain = existing?.isMain ?: false
+                        )
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text("Hedef adı") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium
-            )
-            Spacer(Modifier.height(12.dp))
-            AmountField(value = targetText, onValueChange = { targetText = it }, label = "Hedef tutar")
-            Spacer(Modifier.height(12.dp))
-            AmountField(value = savedText, onValueChange = { savedText = it }, label = "Şu ana kadar biriken (isteğe bağlı)")
-            Spacer(Modifier.height(20.dp))
-            Button(
-                onClick = {
-                    if (target != null) {
-                        onSave(
-                            Goal(
-                                id = existing?.id ?: 0,
-                                title = title.ifBlank { icon.label },
-                                icon = icon.name,
-                                targetAmount = target,
-                                savedAmount = parseAmount(savedText) ?: 0.0,
-                                isMain = existing?.isMain ?: false
-                            )
-                        )
-                    }
-                },
-                enabled = target != null,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = MaterialTheme.shapes.medium
-            ) { Text("Kaydet") }
-            Spacer(Modifier.height(24.dp))
-        }
+        )
     }
 }
 

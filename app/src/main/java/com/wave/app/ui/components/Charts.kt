@@ -33,11 +33,10 @@ fun DonutChart(
     slices: List<ChartSlice>,
     centerTitle: String,
     centerValue: String,
-    modifier: Modifier = Modifier,
-    size: Dp = 170.dp
+    size: Dp
 ) {
     val emptyColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(size)) {
             val strokeWidth = this.size.minDimension * 0.14f
             val arcSize = Size(this.size.width - strokeWidth, this.size.height - strokeWidth)
@@ -73,15 +72,14 @@ fun DonutChart(
 fun BarChart(
     values: List<Double>,
     labels: List<String>,
-    modifier: Modifier = Modifier,
-    highlightIndex: Int = -1,
-    barColor: Color = MaterialTheme.colorScheme.primary,
+    highlightIndex: Int,
     chartHeight: Dp = 140.dp
 ) {
+    val barColor = MaterialTheme.colorScheme.primary
     val mutedColor = barColor.copy(alpha = 0.35f)
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val maxValue = values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Canvas(modifier = Modifier.fillMaxWidth().height(chartHeight)) {
             val slotWidth = size.width / values.size.coerceAtLeast(1)
             val barWidth = slotWidth * 0.55f

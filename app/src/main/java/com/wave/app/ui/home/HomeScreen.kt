@@ -43,6 +43,7 @@ import com.wave.app.ui.components.BarChart
 import com.wave.app.ui.components.ChartSlice
 import com.wave.app.ui.components.DonutChart
 import com.wave.app.ui.components.EmptyHint
+import com.wave.app.ui.components.ExpenseRow
 import com.wave.app.ui.components.IconBubble
 import com.wave.app.ui.components.ListRow
 import com.wave.app.ui.components.ProgressBar
@@ -50,14 +51,13 @@ import com.wave.app.ui.components.SectionTitle
 import com.wave.app.ui.components.WaveCard
 import com.wave.app.ui.components.color
 import com.wave.app.ui.components.icon
-import com.wave.app.ui.components.netColor
 import com.wave.app.ui.theme.NegativeRed
 import com.wave.app.ui.theme.PositiveGreen
 import com.wave.app.ui.theme.SoftTurquoise
 import com.wave.app.ui.theme.WaveBlue
 import com.wave.app.util.CategoryTotal
 import com.wave.app.util.between
-import com.wave.app.util.categoryType
+import com.wave.app.util.dailyTotals
 import com.wave.app.util.date
 import com.wave.app.util.displayName
 import com.wave.app.util.formatMoney
@@ -73,7 +73,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
-fun HomeScreen(viewModel: WaveViewModel, modifier: Modifier = Modifier) {
+fun HomeScreen(viewModel: WaveViewModel, nickname: String, onOpenProfiles: () -> Unit, modifier: Modifier = Modifier) {
     val expenses by viewModel.expenses.collectAsStateWithLifecycle()
     val incomes by viewModel.incomes.collectAsStateWithLifecycle()
     val goals by viewModel.goals.collectAsStateWithLifecycle()
@@ -97,7 +97,7 @@ fun HomeScreen(viewModel: WaveViewModel, modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { HomeHeader(currentMonth) }
+        item { HomeHeader(currentMonth, nickname, onOpenProfiles) }
         item {
             MonthOverviewCard(
                 spent = spent,
@@ -128,14 +128,7 @@ fun HomeScreen(viewModel: WaveViewModel, modifier: Modifier = Modifier) {
             item { EmptyHint("Bu ay henüz harcama yok. + ile ekleyebilirsin.") }
         }
         items(monthExpenses.take(8), key = { it.id }) { expense ->
-            ListRow(
-                icon = expense.categoryType.icon,
-                iconTint = expense.categoryType.color,
-                title = expense.note.ifBlank { expense.categoryType.label },
-                subtitle = "${expense.categoryType.label} · ${expense.date.displayName()}",
-                trailing = "-${formatMoney(expense.amount)}",
-                onClick = { editingExpense = expense }
-            )
+            ExpenseRow(expense, onClick = { editingExpense = expense })
         }
     }
 
@@ -284,7 +277,7 @@ private fun MainGoalCard(goal: Goal?) {
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
-            Text("%${(progress * 100).toInt().coerceAtMost(100)}", fontWeight = FontWeight.Bold, color = netColor(1.0))
+            Text("%${(progress * 100).toInt().coerceAtMost(100)}", fontWeight = FontWeight.Bold, color = PositiveGreen)
         }
         ProgressBar(progress.toFloat(), SoftTurquoise)
         Text(
@@ -301,7 +294,6 @@ private fun WeekCard(expenses: List<Expense>) {
     val weekStart = today.startOfWeek()
     val days = (0L..6L).map { weekStart.plusDays(it) }
     val weekExpenses = expenses.between(weekStart, weekStart.plusDays(6))
-    val dailyTotals = days.map { day -> weekExpenses.filter { it.date == day }.total() }
     WaveCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Bu hafta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -309,7 +301,7 @@ private fun WeekCard(expenses: List<Expense>) {
         }
         Spacer(Modifier.height(12.dp))
         BarChart(
-            values = dailyTotals,
+            values = weekExpenses.dailyTotals(days),
             labels = days.map { it.dayOfWeek.shortName() },
             highlightIndex = days.indexOf(today),
             chartHeight = 90.dp
